@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>水豚君溫泉點心大作戰 | 官方遊戲網站</title>
+  <meta name="description" content="療癒系日式溫泉休閒街機小遊戲《水豚君溫泉點心大作戰》官方網站。立即免費遊玩，疊高橘子塔、挑戰最高連擊與成就徽章！" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --onsen-wood-dark: #5c3a21;
+      --onsen-wood-mid: #8c5a32;
+      --onsen-cream: #fffaf0;
+      --onsen-yuzu: #f59e0b;
+    }
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #fdf6e9;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(253, 186, 116, 0.25) 0%, transparent 40%),
+        radial-gradient(circle at 88% 35%, rgba(186, 230, 253, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(254, 215, 170, 0.3) 0%, transparent 50%);
+      color: #451a03;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    .wood-panel {
+      background: linear-gradient(180deg, #fffdf9 0%, #fff7eb 100%);
+      border: 3px solid #d6b896;
+      box-shadow: 0 10px 28px rgba(92, 58, 33, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .game-stage-frame {
+      box-shadow: 0 24px 60px rgba(78, 42, 18, 0.26), 0 0 0 6px #fffaf0, 0 0 0 11px #b08968;
+    }
+    .btn-bounce {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.15s ease;
+    }
+    .btn-bounce:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .btn-bounce:active { transform: translateY(2px) scale(0.97); }
+    @keyframes norenSway {
+      0%, 100% { transform: rotate(0deg) skewX(0deg); }
+      50% { transform: rotate(0.8deg) skewX(-0.6deg); }
+    }
+    .noren-flag { transform-origin: top center; animation: norenSway 4s ease-in-out infinite; }
+    #gameCanvas {
+      display: block; width: 100%; height: 100%; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+    }
+    #gameStageContainer:fullscreen {
+      max-width: 100vw !important; max-height: 100vh !important;
+      width: 100vw !important; height: 100vh !important;
+      border-radius: 0 !important; box-shadow: none !important;
+      display: flex; flex-direction: column; justify-content: center;
+      background: #1c1917;
+    }
+    #gameStageContainer:fullscreen #gameInnerBox {
+      max-width: 520px; width: 100%; height: 100%; margin: 0 auto;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-amber-950">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-[#5c3a21]/95 backdrop-blur-md text-amber-50 border-b-4 border-[#3e2513] shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-2xl shadow border-2 border-white">🦫</span>
+        <div>
+          <div class="font-black text-base sm:text-lg tracking-wide leading-none text-amber-100">水豚君溫泉點心大作戰</div>
+          <div class="text-[10px] font-bold text-amber-300/90 tracking-widest mt-0.5">CAPYBARA ONSEN GAME</div>
+        </div>
+      </a>
+      <div class="flex items-center gap-2">
+        <button id="navMuteBtn" class="btn-bounce px-3 py-2 rounded-xl bg-amber-900/80 hover:bg-amber-800 border border-amber-500/50 text-xs sm:text-sm font-bold flex items-center gap-1.5 text-amber-100">
+          <span id="navMuteIcon">🔊</span><span class="hidden sm:inline" id="navMuteText">音效開啟</span>
+        </button>
+        <button id="fullscreenBtn" class="btn-bounce px-3 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white border border-amber-200 text-xs sm:text-sm font-black shadow flex items-center gap-1.5">
+          <span>⛶</span><span class="hidden sm:inline">全螢幕</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section id="play-section" class="relative pt-6 pb-14 sm:pt-10 sm:pb-20 px-3 sm:px-6 overflow-hidden">
+      <!-- 暖簾 -->
+      <div class="max-w-4xl mx-auto mb-5 flex justify-center gap-2 sm:gap-3 pointer-events-none select-none">
+        <div class="noren-flag w-14 sm:w-20 h-11 sm:h-12 bg-[#8c4a27] rounded-b-xl border-x-2 border-b-2 border-[#5c2d14] flex items-center justify-center text-amber-100 font-black text-base shadow">湯</div>
+        <div class="noren-flag w-14 sm:w-20 h-11 sm:h-12 bg-[#9e5630] rounded-b-xl border-x-2 border-b-2 border-[#5c2d14] flex items-center justify-center text-amber-100 font-black text-base shadow" style="animation-delay: 0.4s;">柚</div>
+        <div class="noren-flag w-14 sm:w-20 h-11 sm:h-12 bg-[#8c4a27] rounded-b-xl border-x-2 border-b-2 border-[#5c2d14] flex items-center justify-center text-amber-100 font-black text-base shadow" style="animation-delay: 0.8s;">豚</div>
+      </div>
+
+      <!-- 遊戲舞台容器 -->
+      <div id="gameStageContainer" class="max-w-[480px] mx-auto">
+        <div id="gameInnerBox" class="game-stage-frame relative w-full h-[640px] sm:h-[700px] rounded-3xl overflow-hidden bg-sky-100 flex flex-col">
+          <!-- HUD 狀態列 -->
+          <div class="relative z-20 flex items-center justify-between px-3.5 py-2.5 bg-white/90 backdrop-blur-md border-b-2 border-amber-200 shadow-sm">
+            <div class="flex items-center gap-2">
+              <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3 py-1">
+                <div class="text-[10px] font-black text-amber-700 leading-none">目前得分</div>
+                <div id="hudScore" class="text-xl sm:text-2xl font-black text-amber-950 leading-tight tabular-nums">0</div>
+              </div>
+              <div class="bg-orange-50 border border-orange-200 rounded-2xl px-2.5 py-1">
+                <div class="text-[10px] font-bold text-orange-700 leading-none">最高紀錄</div>
+                <div id="hudBestScore" class="text-sm sm:text-base font-black text-orange-900 leading-tight tabular-nums">0</div>
+              </div>
+            </div>
+            <div id="hudLives" class="flex items-center gap-1 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-2xl text-base">
+              <span>❤️</span><span>❤️</span><span>❤️</span>
+            </div>
+            <button id="hudPauseBtn" class="btn-bounce hidden w-9 h-9 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 font-black border border-sky-300 flex items-center justify-center text-xs shadow-sm">❚❚</button>
+          </div>
+
+          <!-- 畫布區 -->
+          <div class="relative flex-1 bg-gradient-to-b from-sky-200 via-amber-50 to-orange-100 overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+            <!-- 開始畫面遮罩 -->
+            <div id="overlayStart" class="absolute inset-0 z-30 bg-amber-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-amber-50">
+              <div class="text-5xl sm:text-6xl mb-3 float-slow">🦫🍊</div>
+              <h2 class="text-2xl sm:text-3xl font-black mb-2 text-amber-200">水豚君溫泉點心大作戰</h2>
+              <p class="text-xs sm:text-sm text-amber-100/90 mb-6 max-w-xs leading-relaxed">左右滑動或按方向鍵移動水豚，接住橘子與大福！</p>
+              <div class="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
+                <button onclick="startNewGame('RELAX')" class="btn-bounce flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 font-black text-amber-950 shadow-lg text-sm sm:text-base">♨️ 悠閒泡湯模式</button>
+                <button onclick="startNewGame('EXTREME')" class="btn-bounce flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 font-black text-white shadow-lg text-sm sm:text-base">⚡ 極限挑戰模式</button>
+              </div>
+            </div>
+            <!-- 暫停遮罩 -->
+            <div id="overlayPause" class="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm hidden flex-col items-center justify-center p-6 text-center text-amber-50">
+              <h2 class="text-2xl font-black mb-4">遊戲暫停</h2>
+              <button onclick="resumeGame()" class="btn-bounce px-6 py-3 rounded-xl bg-amber-400 text-amber-950 font-black mb-3">繼續遊戲</button>
+              <button onclick="backToStartMenu()" class="btn-bounce px-6 py-3 rounded-xl bg-white/20 text-white font-bold">返回主選單</button>
+            </div>
+            <!-- 遊戲結束遮罩 -->
+            <div id="overlayGameOver" class="absolute inset-0 z-30 bg-amber-950/90 backdrop-blur-md hidden flex-col items-center justify-center p-6 text-center text-amber-50">
+              <div class="text-4xl mb-2">♨️💦</div>
+              <h2 class="text-2xl sm:text-3xl font-black mb-1 text-orange-400">泡湯時間結束！</h2>
+              <div class="bg-amber-900/60 border border-amber-600/50 rounded-2xl p-4 w-full max-w-xs my-4">
+                <div class="text-xs text-amber-300 mb-1">最終得分</div>
+                <div id="finalScore" class="text-3xl font-black text-amber-100">0</div>
+              </div>
+              <button onclick="startNewGame(gameState.difficultyMode)" class="btn-bounce w-full max-w-xs py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 font-black text-amber-950 shadow-lg mb-2">再玩一次</button>
+              <button onclick="backToStartMenu()" class="btn-bounce w-full max-w-xs py-3 rounded-xl bg-white/20 text-white font-bold">返回主選單</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stage = $('gameInnerBox');
+    const gameState = {
+      running: false, paused: false, over: false, difficultyMode: 'RELAX',
+      score: 0, lives: 3, best: Number(localStorage.getItem('capybaraOnsenBest') || 0),
+      combo: 0, comboTimer: 0, feverTimer: 0, spawnTimer: 0, lastTime: 0,
+      items: [], particles: [], keys: {}, pointerX: null, muted: false,
+      player: { x: 0, y: 0, w: 72, h: 62, speed: 390 }, animation: 0
+    };
+    let audioContext = null;
+    let raf = 0;
+
+    function fitCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!gameState.player.x) gameState.player.x = rect.width / 2;
+      gameState.player.y = rect.height - 72;
+      draw();
+    }
+    function sound(freq=520, duration=.08, type='sine') {
+      if (gameState.muted) return;
+      try {
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(.055, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+        osc.connect(gain); gain.connect(audioContext.destination);
+        osc.start(); osc.stop(audioContext.currentTime + duration);
+      } catch (_) {}
+    }
+    function updateHud() {
+      $('hudScore').textContent = gameState.score;
+      $('hudBestScore').textContent = gameState.best;
+      $('hudLives').innerHTML = Array.from({length:3}, (_,i) => `<span>${i < gameState.lives ? '❤️' : '🖤'}</span>`).join('');
+    }
+    function setOverlay(id, show, display='flex') {
+      const el = $(id);
+      el.classList.toggle('hidden', !show);
+      if (show) el.style.display = display;
+      else el.style.removeProperty('display');
+    }
+    function startNewGame(mode='RELAX') {
+      cancelAnimationFrame(raf);
+      gameState.difficultyMode = mode;
+      gameState.score = 0; gameState.lives = 3; gameState.combo = 0;
+      gameState.comboTimer = 0; gameState.feverTimer = 0;
+      gameState.items = []; gameState.particles = []; gameState.spawnTimer = .45;
+      gameState.running = true; gameState.paused = false; gameState.over = false;
+      gameState.player.x = canvas.clientWidth / 2;
+      gameState.player.speed = mode === 'EXTREME' ? 460 : 390;
+      ['overlayStart','overlayPause','overlayGameOver'].forEach(id => setOverlay(id,false));
+      $('hudPauseBtn').classList.remove('hidden');
+      updateHud(); sound(660,.12);
+      gameState.lastTime = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+    function pauseGame() {
+      if (!gameState.running || gameState.over) return;
+      gameState.paused = true; gameState.running = false;
+      setOverlay('overlayPause', true); $('hudPauseBtn').textContent = '▶';
+      cancelAnimationFrame(raf);
+    }
+    function resumeGame() {
+      if (!gameState.paused) return;
+      gameState.paused = false; gameState.running = true;
+      setOverlay('overlayPause', false); $('hudPauseBtn').textContent = '❚❚';
+      gameState.lastTime = performance.now(); raf = requestAnimationFrame(loop);
+    }
+    function backToStartMenu() {
+      cancelAnimationFrame(raf);
+      gameState.running = false; gameState.paused = false; gameState.over = false;
+      setOverlay('overlayPause',false); setOverlay('overlayGameOver',false); setOverlay('overlayStart',true);
+      $('hudPauseBtn').classList.add('hidden'); updateHud(); draw();
+    }
+    function endGame() {
+      gameState.running = false; gameState.over = true;
+      const record = gameState.score > gameState.best;
+      if (record) {
+        gameState.best = gameState.score;
+        localStorage.setItem('capybaraOnsenBest', String(gameState.best));
+      }
+      $('finalScore').textContent = gameState.score;
+      $('hudBestScore').textContent = gameState.best;
+      $('hudPauseBtn').classList.add('hidden');
+      setOverlay('overlayGameOver',true);
+      sound(180,.35,'triangle');
+    }
+    function spawnItem() {
+      const roll = Math.random();
+      let type = roll < .43 ? 'orange' : roll < .68 ? 'dango' : roll < .78 ? 'hazardBee' : roll < .88 ? 'rock' : roll < .95 ? 'fever' : 'heart';
+      if (gameState.difficultyMode === 'EXTREME' && Math.random() < .13) type = 'hazardBee';
+      const settings = {
+        orange:['🍊',10], dango:['🍡',25], hazardBee:['🐝',0], rock:['🪨',0], fever:['✨',0], heart:['💖',0]
+      }[type];
+      const w = canvas.clientWidth;
+      gameState.items.push({ type, emoji:settings[0], value:settings[1], x:24+Math.random()*Math.max(1,w-48), y:-35, size:type==='rock'?34:31, speed:(gameState.difficultyMode==='EXTREME'?210:155)+Math.random()*95+gameState.score*.12, spin:(Math.random()-.5)*2 });
+    }
+    function burst(x,y,emoji) {
+      for(let i=0;i<7;i++) gameState.particles.push({x,y,vx:(Math.random()-.5)*170,vy:-40-Math.random()*150,life:.65,emoji});
+    }
+    function hitItem(item) {
+      if (item.type === 'orange' || item.type === 'dango') {
+        gameState.combo++; gameState.comboTimer = 2.1;
+        const multiplier = gameState.feverTimer > 0 ? 2 : 1 + Math.min(1, Math.floor(gameState.combo/5)*.2);
+        gameState.score += Math.round(item.value * multiplier);
+        burst(item.x,item.y,'✨'); sound(item.type==='dango'?760:560,.07);
+      } else if (item.type === 'fever') {
+        gameState.feverTimer = 6; gameState.score += 15; burst(item.x,item.y,'🌟'); sound(920,.2);
+      } else if (item.type === 'heart') {
+        gameState.lives = Math.min(3,gameState.lives+1); burst(item.x,item.y,'💗'); sound(700,.15);
+      } else {
+        gameState.lives--; gameState.combo=0; gameState.comboTimer=0; burst(item.x,item.y,'💥'); sound(140,.18,'sawtooth');
+        if (gameState.lives <= 0) { updateHud(); endGame(); }
+      }
+      updateHud();
+    }
+    function drawBackground(w,h) {
+      const g=ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#bae6fd'); g.addColorStop(.58,'#fff7df'); g.addColorStop(1,'#fed7aa');
+      ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+      ctx.globalAlpha=.22; ctx.fillStyle='#fff';
+      for(let i=0;i<5;i++){ const x=(i*137+35)%w; const y=55+(i%3)*105; ctx.beginPath(); ctx.arc(x,y,22+(i%2)*10,0,Math.PI*2); ctx.arc(x+23,y+5,18,0,Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(255,255,255,.4)'; ctx.fillRect(0,h-26,w,26);
+    }
+    function draw() {
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      if (!w || !h) return;
+      ctx.clearRect(0,0,w,h); drawBackground(w,h);
+      // 溫泉蒸氣
+      for(let i=0;i<4;i++){ const x=35+i*(w-70)/3; ctx.fillStyle='rgba(255,255,255,.55)'; ctx.font='24px sans-serif'; ctx.fillText('♨',x,42+(i%2)*18); }
+      gameState.items.forEach(it=>{ ctx.save(); ctx.translate(it.x,it.y); ctx.rotate(it.spin*(it.y/100)); ctx.font=`${it.size}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(it.emoji,0,0); ctx.restore(); });
+      const p=gameState.player;
+      // 水豚君與小木盆
+      ctx.fillStyle='rgba(120,53,15,.18)'; ctx.beginPath(); ctx.ellipse(p.x,p.y+27,42,9,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#a65f32'; ctx.beginPath(); ctx.ellipse(p.x,p.y+17,39,17,0,0,Math.PI); ctx.fill();
+      ctx.font='54px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🦫',p.x,p.y-5);
+      ctx.font='18px sans-serif'; ctx.fillText('🛟',p.x+29,p.y+12);
+      gameState.particles.forEach(pt=>{ctx.globalAlpha=Math.max(0,pt.life/.65);ctx.font='17px sans-serif';ctx.fillText(pt.emoji,pt.x,pt.y);}); ctx.globalAlpha=1;
+      if(gameState.feverTimer>0){ctx.fillStyle='rgba(255,190,80,.12)';ctx.fillRect(0,0,w,h);ctx.fillStyle='#c2410c';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText('✨ 黃金柚子狂熱！ ✨',w/2,28);}
+    }
+    function loop(now) {
+      if(!gameState.running) return;
+      const dt=Math.min((now-gameState.lastTime)/1000,.035); gameState.lastTime=now;
+      const w=canvas.clientWidth,h=canvas.clientHeight,p=gameState.player;
+      let direction=0;
+      if(gameState.keys.ArrowLeft||gameState.keys.a) direction--;
+      if(gameState.keys.ArrowRight||gameState.keys.d) direction++;
+      if(gameState.pointerX!==null) p.x += (gameState.pointerX-p.x)*Math.min(1,dt*12);
+      else p.x += direction*p.speed*dt;
+      p.x=Math.max(38,Math.min(w-38,p.x)); p.y=h-72;
+      gameState.spawnTimer-=dt;
+      if(gameState.spawnTimer<=0){spawnItem();gameState.spawnTimer=(gameState.difficultyMode==='EXTREME'?.48:.72)*(.88+Math.random()*.45);}
+      gameState.comboTimer=Math.max(0,gameState.comboTimer-dt); if(gameState.comboTimer===0) gameState.combo=0;
+      gameState.feverTimer=Math.max(0,gameState.feverTimer-dt);
+      gameState.items=gameState.items.filter(it=>{
+        it.y+=it.speed*dt;
+        if(Math.abs(it.x-p.x)<43 && Math.abs(it.y-p.y)<43){hitItem(it);return false;}
+        if(it.y>h+40){ if(it.type==='orange'||it.type==='dango') {gameState.combo=0;gameState.comboTimer=0;} return false; }
+        return true;
+      });
+      gameState.particles=gameState.particles.filter(pt=>{pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=220*dt;pt.life-=dt;return pt.life>0;});
+      draw(); raf=requestAnimationFrame(loop);
+    }
+    // 操作：鍵盤、滑鼠與觸控
+    window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();gameState.keys[e.key]=true;if(e.key==='Escape'&&gameState.running)pauseGame();});
+    window.addEventListener('keyup',e=>{gameState.keys[e.key]=false;});
+    function setPointer(e){const r=canvas.getBoundingClientRect();gameState.pointerX=Math.max(38,Math.min(r.width-38,e.clientX-r.left));}
+    canvas.addEventListener('pointerdown',e=>{setPointer(e);canvas.setPointerCapture?.(e.pointerId);});
+    canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')setPointer(e);});
+    canvas.addEventListener('pointerup',()=>{gameState.pointerX=null;});
+    canvas.addEventListener('pointercancel',()=>{gameState.pointerX=null;});
+    $('hudPauseBtn').addEventListener('click',()=>gameState.paused?resumeGame():pauseGame());
+    $('navMuteBtn').addEventListener('click',()=>{gameState.muted=!gameState.muted;$('navMuteIcon').textContent=gameState.muted?'🔇':'🔊';$('navMuteText').textContent=gameState.muted?'音效關閉':'音效開啟';if(!gameState.muted)sound(600,.08);});
+    $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await $('gameStageContainer').requestFullscreen();else await document.exitFullscreen();}catch(_){}});
+    window.addEventListener('resize',fitCanvas);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameState.running)pauseGame();});
+    // 讓 HTML 內的開始／暫停按鈕可呼叫
+    window.startNewGame=startNewGame; window.resumeGame=resumeGame; window.backToStartMenu=backToStartMenu; window.gameState=gameState;
+    updateHud(); fitCanvas();
+  })();
+  </script>
+</body>
+</html>
