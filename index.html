@@ -137,9 +137,15 @@
             <div id="overlayGameOver" class="absolute inset-0 z-30 bg-amber-950/90 backdrop-blur-md hidden flex-col items-center justify-center p-6 text-center text-amber-50">
               <div class="text-4xl mb-2">♨️💦</div>
               <h2 class="text-2xl sm:text-3xl font-black mb-1 text-orange-400">泡湯時間結束！</h2>
-              <div class="bg-amber-900/60 border border-amber-600/50 rounded-2xl p-4 w-full max-w-xs my-4">
+              <div class="bg-amber-900/60 border border-amber-600/50 rounded-2xl p-4 w-full max-w-xs my-3">
                 <div class="text-xs text-amber-300 mb-1">最終得分</div>
                 <div id="finalScore" class="text-3xl font-black text-amber-100">0</div>
+              </div>
+              <div class="w-full max-w-xs mb-3">
+                <label for="gameOverPlayerName" class="block text-sm font-bold text-amber-100 mb-2">輸入玩家名稱，將本場成績存入排行榜</label>
+                <input id="gameOverPlayerName" maxlength="20" autocomplete="nickname" placeholder="玩家名稱（最多 20 字）" class="w-full rounded-xl px-3 py-3 text-amber-950 text-center font-bold outline-none border-2 border-amber-300" />
+                <button id="submitGameScoreBtn" type="button" onclick="submitGameScore()" class="btn-bounce w-full py-3 rounded-xl bg-emerald-500 text-white font-black mt-2">上傳本場成績</button>
+                <p id="gameOverUploadStatus" class="text-xs text-amber-100 mt-2 min-h-5" role="status">輸入名稱後按上傳，每場遊戲只會記錄一次。</p>
               </div>
               <button onclick="startNewGame(gameState.difficultyMode)" class="btn-bounce w-full max-w-xs py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 font-black text-amber-950 shadow-lg mb-2">再玩一次</button>
               <button onclick="backToStartMenu()" class="btn-bounce w-full max-w-xs py-3 rounded-xl bg-white/20 text-white font-bold">返回主選單</button>
@@ -188,8 +194,9 @@
     const stage = $('gameInnerBox');
 
     // Google Apps Script 網頁應用程式網址（/exec）
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxxMUJoupTTA2xqoGeQLQ0SXBMXCMpUI8s4kjHHyApZ6gCzZpPCRZW--RgsymrYG7lz/exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxxMUJoupTTA2xqoGeQLQ0SXBMXCMpUl8s4kjHHyApZ6gCzZpPCRZW--RgsymrYG7lz/exec';
     let currentLeaderboardMode = 'ALL';
+    let scoreUploadStarted = false;
 
     // 使用 JSONP 連接 Apps Script，避免 GitHub Pages 跨網域限制。
     function jsonpRequest(params, onSuccess, onError) {
@@ -210,28 +217,47 @@
       document.body.appendChild(script);
     }
 
-    function uploadGameScore(score, mode) {
-      let playerName = prompt('遊戲結束！請輸入玩家名稱以登上排行榜：', localStorage.getItem('capybaraPlayerName') || '');
-      if (playerName === null) return;
-      playerName = playerName.trim().slice(0, 20);
-      if (!playerName) { alert('玩家名稱不可空白，本次分數未上傳。'); return; }
-      localStorage.setItem('capybaraPlayerName', playerName);
-      const status = $('leaderboardStatus');
-      if (status) status.textContent = '正在上傳你的分數⋯';
+    function uploadGameScore(score, mode, playerName) {
+      const status = $('gameOverUploadStatus');
+      const button = $('submitGameScoreBtn');
+      if (scoreUploadStarted) return;
+      scoreUploadStarted = true;
+      if (button) button.disabled = true;
+      if (status) status.textContent = '正在上傳分數⋯';
       jsonpRequest(
         { action: 'submit', name: playerName, score: String(score), mode },
         (result) => {
           if (result && result.ok) {
-            if (status) status.textContent = '🎉 分數已成功上傳！排行榜已更新。';
+            if (status) status.textContent = '🎉 分數已成功存入排行榜！';
+            const boardStatus = $('leaderboardStatus');
+            if (boardStatus) boardStatus.textContent = '成績已更新，正在刷新排行榜⋯';
             loadLeaderboard(currentLeaderboardMode);
           } else {
-            const message = '上傳失敗：' + ((result && result.error) || '未知錯誤');
-            if (status) status.textContent = message;
-            alert(message);
+            scoreUploadStarted = false;
+            if (button) button.disabled = false;
+            if (status) status.textContent = '上傳失敗：' + ((result && result.error) || '未知錯誤') + '，請再試一次。';
           }
         },
-        (error) => { if (status) status.textContent = '上傳失敗：' + error.message; }
+        (error) => {
+          scoreUploadStarted = false;
+          if (button) button.disabled = false;
+          if (status) status.textContent = '上傳失敗：' + error.message + '，請再試一次。';
+        }
       );
+    }
+
+    function submitGameScore() {
+      if (scoreUploadStarted) return;
+      const input = $('gameOverPlayerName');
+      const playerName = input ? input.value.trim().slice(0, 20) : '';
+      const status = $('gameOverUploadStatus');
+      if (!playerName) {
+        if (status) status.textContent = '請先輸入玩家名稱，再按上傳成績。';
+        if (input) input.focus();
+        return;
+      }
+      localStorage.setItem('capybaraPlayerName', playerName);
+      uploadGameScore(gameState.score, gameState.difficultyMode, playerName);
     }
 
     function loadLeaderboard(mode = 'ALL') {
@@ -313,6 +339,7 @@
     function startNewGame(mode='RELAX') {
       cancelAnimationFrame(raf);
       gameState.difficultyMode = mode;
+      scoreUploadStarted = false;
       gameState.score = 0; gameState.lives = 3; gameState.combo = 0;
       gameState.comboTimer = 0; gameState.feverTimer = 0;
       gameState.items = []; gameState.particles = []; gameState.spawnTimer = .45;
@@ -354,7 +381,12 @@
       }
       $('finalScore').textContent = gameState.score;
       $('hudBestScore').textContent = gameState.best;
-      try { uploadGameScore(gameState.score, gameState.difficultyMode); } catch (error) { console.warn('排行榜上傳失敗：', error); }
+      const nameInput = $('gameOverPlayerName');
+      if (nameInput) nameInput.value = localStorage.getItem('capybaraPlayerName') || '';
+      const uploadStatus = $('gameOverUploadStatus');
+      if (uploadStatus) uploadStatus.textContent = '輸入名稱後按上傳，每場遊戲只會記錄一次。';
+      const uploadButton = $('submitGameScoreBtn');
+      if (uploadButton) uploadButton.disabled = false;
       $('hudPauseBtn').classList.add('hidden');
       setOverlay('overlayGameOver',true);
       sound(180,.35,'triangle');
@@ -452,7 +484,7 @@
     document.querySelectorAll('.rank-mode-btn').forEach((button) => button.addEventListener('click', () => loadLeaderboard(button.dataset.rankMode)));
     $('refreshLeaderboardBtn').addEventListener('click', () => loadLeaderboard(currentLeaderboardMode));
     // 讓 HTML 內的開始／暫停按鈕可呼叫
-    window.startNewGame=startNewGame; window.resumeGame=resumeGame; window.backToStartMenu=backToStartMenu; window.gameState=gameState;
+    window.startNewGame=startNewGame; window.resumeGame=resumeGame; window.backToStartMenu=backToStartMenu; window.submitGameScore=submitGameScore; window.gameState=gameState;
     updateHud(); fitCanvas(); loadLeaderboard('ALL');
   })();
   </script>
