@@ -344,6 +344,8 @@
       $('hudPauseBtn').classList.add('hidden'); updateHud(); draw();
     }
     function endGame() {
+      // 防止同一場遊戲因重複觸發結束事件而重複上傳
+      if (gameState.over) return;
       gameState.running = false; gameState.over = true;
       const record = gameState.score > gameState.best;
       if (record) {
